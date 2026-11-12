@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${form.id == null} ? 'Nova categoria' : 'Editar categoria')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('categorias')}"></header>
+
+<main class="conteudo conteudo--estreito">
+    <div class="cabecalho-pagina">
+        <h1 th:text="${form.id == null} ? 'Nova categoria' : 'Editar categoria'">Nova categoria</h1>
+    </div>
+
+    <form class="cartao formulario" method="post" th:action="@{/app/categorias/salvar}"
+          th:object="${form}" data-validar novalidate>
+
+        <input type="hidden" th:field="*{id}">
+
+        <div class="campo">
+            <label for="nome">Nome</label>
+            <input type="text" th:field="*{nome}" required maxlength="100"
+                   th:classappend="${#fields.hasErrors('nome')} ? 'invalido'">
+            <small class="erro-campo erro-servidor" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></small>
+        </div>
+
+        <div class="campo">
+            <label for="descricao">Descrição</label>
+            <textarea th:field="*{descricao}" rows="4" required maxlength="300"
+                      th:classappend="${#fields.hasErrors('descricao')} ? 'invalido'"></textarea>
+            <small class="contador" data-contador-de="descricao"></small>
+            <small class="erro-campo erro-servidor" th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}"></small>
+        </div>
+
+        <div class="formulario__acoes">
+            <a class="btn" th:href="@{/app/categorias}">Cancelar</a>
+            <button type="submit" class="btn btn--primario"
+                    th:text="${form.id == null} ? 'Cadastrar categoria' : 'Salvar alterações'">Salvar</button>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: rodape}"></footer>
+</body>
+</html>

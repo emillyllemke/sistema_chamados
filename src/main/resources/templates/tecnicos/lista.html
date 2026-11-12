@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Técnicos')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('tecnicos')}"></header>
+
+<main class="conteudo">
+    <div th:replace="~{fragments/layout :: mensagens}"></div>
+
+    <div class="cabecalho-pagina">
+        <div>
+            <h1>Técnicos</h1>
+            <p class="subtitulo"><span th:text="${#lists.size(tecnicos)}">0</span> cadastrados</p>
+        </div>
+        <a class="btn btn--primario" th:href="@{/app/tecnicos/novo}">Novo técnico</a>
+    </div>
+
+    <section class="cartao">
+        <form class="busca" method="get" th:action="@{/app/tecnicos}">
+            <input type="search" name="busca" th:value="${busca}" placeholder="Buscar por nome ou e-mail"
+                   aria-label="Buscar técnicos">
+            <button type="submit" class="btn">Buscar</button>
+            <a class="btn btn--texto" th:href="@{/app/tecnicos}" th:if="${busca != null and !busca.isBlank()}">Limpar</a>
+        </form>
+
+        <div class="vazio" th:if="${#lists.isEmpty(tecnicos)}">
+            <p th:text="${busca != null and !busca.isBlank()} ? 'Nenhum técnico encontrado para essa busca.' : 'Nenhum técnico cadastrado ainda.'">Vazio</p>
+            <a class="btn btn--primario" th:href="@{/app/tecnicos/novo}">Cadastrar técnico</a>
+        </div>
+
+        <div class="tabela-rolagem" th:unless="${#lists.isEmpty(tecnicos)}">
+            <table class="tabela">
+                <thead>
+                <tr>
+                    <th>Nº</th>
+                    <th>Nome</th>
+                    <th>E-mail</th>
+                    <th>Perfil</th>
+                    <th class="acoes-col">Ações</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="t : ${tecnicos}">
+                    <td class="num" th:text="${t.id()}">1</td>
+                    <td th:text="${t.nome()}">Nome</td>
+                    <td th:text="${t.email()}">email@exemplo.com</td>
+                    <td><span class="selo" th:classappend="'perfil-' + ${@fmt.css(t.perfil())}"
+                              th:text="${@fmt.rotulo(t.perfil())}">Técnico</span></td>
+                    <td class="acoes">
+                        <a class="btn btn--pequeno" th:href="@{/app/tecnicos/{id}/editar(id=${t.id()})}">Editar</a>
+                        <form method="post" th:action="@{/app/tecnicos/{id}/excluir(id=${t.id()})}"
+                              th:attr="data-confirm='Excluir o técnico ' + ${t.nome()} + '? Essa ação não pode ser desfeita.'">
+                            <button type="submit" class="btn btn--pequeno btn--perigo">Excluir</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: rodape}"></footer>
+</body>
+</html>

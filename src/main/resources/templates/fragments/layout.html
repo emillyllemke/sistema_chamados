@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' – AtendeLab'">AtendeLab</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+
+<body>
+
+<!-- Uso: <header th:replace="~{fragments/layout :: navbar('chamados')}"></header> -->
+<header class="topbar" th:fragment="navbar(ativo)">
+    <div class="topbar__inner">
+        <a class="marca" th:href="@{/}">
+            <span class="marca__sinal" aria-hidden="true"></span>
+            AtendeLab
+        </a>
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-controls="menu-principal"
+                aria-expanded="false" aria-label="Abrir menu">
+            <span></span><span></span><span></span>
+        </button>
+        <nav class="menu" id="menu-principal" aria-label="Navegação principal">
+            <a th:href="@{/}" th:classappend="${ativo == 'inicio'} ? 'ativo'">Início</a>
+            <a th:href="@{/app/chamados}" th:classappend="${ativo == 'chamados'} ? 'ativo'">Chamados</a>
+            <a th:href="@{/app/clientes}" th:classappend="${ativo == 'clientes'} ? 'ativo'">Clientes</a>
+            <a th:href="@{/app/tecnicos}" th:classappend="${ativo == 'tecnicos'} ? 'ativo'">Técnicos</a>
+            <a th:href="@{/app/categorias}" th:classappend="${ativo == 'categorias'} ? 'ativo'">Categorias</a>
+        </nav>
+    </div>
+</header>
+
+<!-- Mensagens que vêm de RedirectAttributes.addFlashAttribute("sucesso"/"erro") -->
+<div th:fragment="mensagens">
+    <div class="alerta alerta--sucesso" role="status" data-auto-fechar th:if="${sucesso}">
+        <span th:text="${sucesso}"></span>
+        <button type="button" class="alerta__fechar" aria-label="Fechar aviso">&times;</button>
+    </div>
+    <div class="alerta alerta--erro" role="alert" th:if="${erro}">
+        <span th:text="${erro}"></span>
+        <button type="button" class="alerta__fechar" aria-label="Fechar aviso">&times;</button>
+    </div>
+</div>
+
+<footer class="rodape" th:fragment="rodape">
+    AtendeLab · Design e Arquitetura de Software
+</footer>
+
+</body>
+</html>

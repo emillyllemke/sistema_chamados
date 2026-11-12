@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chamado #' + ${chamado.id})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('chamados')}"></header>
+
+<main class="conteudo">
+    <div th:replace="~{fragments/layout :: mensagens}"></div>
+
+    <div class="cabecalho-pagina">
+        <div>
+            <p class="migalha"><a th:href="@{/app/chamados}">Chamados</a> / #<span th:text="${chamado.id}">1</span></p>
+            <h1 th:text="${chamado.titulo}">Título do chamado</h1>
+            <p class="selos">
+                <span class="selo" th:classappend="'status-' + ${@fmt.css(chamado.status)}"
+                      th:text="${@fmt.rotulo(chamado.status)}">Aberto</span>
+                <span class="selo" th:classappend="'prio-' + ${@fmt.css(chamado.prioridade)}"
+                      th:text="'Prioridade ' + ${@fmt.rotulo(chamado.prioridade)}">Prioridade alta</span>
+            </p>
+        </div>
+        <div class="cabecalho-pagina__acoes">
+            <a class="btn" th:if="${chamado.status.name() != 'FECHADO'}"
+               th:href="@{/app/chamados/{id}/editar(id=${chamado.id})}">Editar</a>
+            <form method="post" th:action="@{/app/chamados/{id}/excluir(id=${chamado.id})}"
+                  th:attr="data-confirm='Excluir o chamado #' + ${chamado.id} + '? Comentários e histórico também serão apagados.'">
+                <button type="submit" class="btn btn--perigo">Excluir</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="detalhe">
+        <div class="detalhe__principal">
+            <section class="cartao">
+                <h2>Descrição</h2>
+                <p class="texto-corrido" th:text="${chamado.descricao}">Descrição</p>
+            </section>
+
+            <section class="cartao">
+                <h2>Comentários <span class="contagem" th:text="${#lists.size(chamado.comentarios)}">0</span></h2>
+
+                <p class="vazio-simples" th:if="${#lists.isEmpty(chamado.comentarios)}">
+                    Ainda não há comentários neste chamado.
+                </p>
+
+                <ul class="linha-tempo" th:unless="${#lists.isEmpty(chamado.comentarios)}">
+                    <li th:each="c : ${chamado.comentarios}">
+                        <p class="linha-tempo__meta">
+                            <strong th:text="${c.autor}">Autor</strong>
+                            <span th:text="${@fmt.dataHora(c.data)}">01/01/2026 10:00</span>
+                        </p>
+                        <p class="texto-corrido" th:text="${c.texto}">Texto</p>
+                    </li>
+                </ul>
+
+                <form class="formulario formulario--comentario" method="post"
+                      th:action="@{/app/chamados/{id}/comentarios(id=${chamado.id})}" data-validar novalidate>
+                    <div class="campo">
+                        <label for="autor">Seu nome</label>
+                        <input type="text" id="autor" name="autor" required maxlength="100">
+                    </div>
+                    <div class="campo">
+                        <label for="texto">Comentário</label>
+                        <textarea id="texto" name="texto" rows="3" required maxlength="500"></textarea>
+                        <small class="contador" data-contador-de="texto"></small>
+                    </div>
+                    <div class="formulario__acoes">
+                        <button type="submit" class="btn btn--primario">Adicionar comentário</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+
+        <aside class="detalhe__lateral">
+            <section class="cartao">
+                <h2>Informações</h2>
+                <dl class="ficha">
+                    <dt>Cliente</dt>
+                    <dd th:text="${@fmt.nome(clienteNomes, chamado.clienteId)}">Cliente</dd>
+                    <dt>Categoria</dt>
+                    <dd th:text="${@fmt.nome(categoriaNomes, chamado.categoriaId)}">Categoria</dd>
+                    <dt>Técnico</dt>
+                    <dd th:text="${@fmt.nome(tecnicoNomes, chamado.tecnicoId)}">Técnico</dd>
+                    <dt>Aberto em</dt>
+                    <dd th:text="${@fmt.dataHora(chamado.dataAbertura)}">01/01/2026 10:00</dd>
+                    <dt th:if="${chamado.dataFechamento != null}">Fechado em</dt>
+                    <dd th:if="${chamado.dataFechamento != null}" th:text="${@fmt.dataHora(chamado.dataFechamento)}">—</dd>
+                </dl>
+            </section>
+
+            <section class="cartao">
+                <h2>Atendimento</h2>
+
+                <p class="vazio-simples" th:if="${chamado.status.name() == 'FECHADO'}">
+                    Este chamado está fechado e não aceita mais alterações de status ou técnico.
+                </p>
+
+                <th:block th:unless="${chamado.status.name() == 'FECHADO'}">
+                    <form class="formulario" method="post"
+                          th:action="@{/app/chamados/{id}/status(id=${chamado.id})}">
+                        <div class="campo">
+                            <label for="status">Alterar status</label>
+                            <select id="status" name="status">
+                                <option th:each="s : ${statusLista}" th:value="${s}" th:text="${@fmt.rotulo(s)}"
+                                        th:selected="${s == chamado.status}">Aberto</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn--primario">Salvar status</button>
+                    </form>
+
+                    <form class="formulario" method="post"
+                          th:action="@{/app/chamados/{id}/atribuir(id=${chamado.id})}" data-validar novalidate>
+                        <div class="campo">
+                            <label for="tecnicoId">Atribuir técnico</label>
+                            <select id="tecnicoId" name="tecnicoId" required>
+                                <option value="">Selecione</option>
+                                <option th:each="t : ${tecnicos}" th:value="${t.id()}" th:text="${t.nome()}"
+                                        th:selected="${chamado.tecnicoId != null and chamado.tecnicoId == t.id()}">Técnico</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn">Atribuir</button>
+                    </form>
+                </th:block>
+            </section>
+
+            <section class="cartao">
+                <h2>Histórico de status</h2>
+                <p class="vazio-simples" th:if="${#lists.isEmpty(historico)}">Nenhuma mudança de status registrada.</p>
+                <ol class="linha-tempo linha-tempo--status" th:unless="${#lists.isEmpty(historico)}">
+                    <li th:each="h : ${historico}">
+                        <p class="linha-tempo__meta">
+                            <span th:text="${@fmt.dataHora(h.dataMudanca)}">01/01/2026 10:00</span>
+                        </p>
+                        <p>
+                            <span th:if="${h.statusAnterior != null}"
+                                  th:text="${@fmt.rotulo(T(br.com.sistemas.chamados.entity.StatusChamado).valueOf(h.statusAnterior))} + ' → '">Aberto → </span>
+                            <strong th:text="${@fmt.rotulo(T(br.com.sistemas.chamados.entity.StatusChamado).valueOf(h.statusNovo))}">Em atendimento</strong>
+                        </p>
+                    </li>
+                </ol>
+            </section>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: rodape}"></footer>
+</body>
+</html>

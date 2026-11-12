@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Categorias')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('categorias')}"></header>
+
+<main class="conteudo">
+    <div th:replace="~{fragments/layout :: mensagens}"></div>
+
+    <div class="cabecalho-pagina">
+        <div>
+            <h1>Categorias</h1>
+            <p class="subtitulo"><span th:text="${#lists.size(categorias)}">0</span> cadastradas</p>
+        </div>
+        <a class="btn btn--primario" th:href="@{/app/categorias/nova}">Nova categoria</a>
+    </div>
+
+    <section class="cartao">
+        <form class="busca" method="get" th:action="@{/app/categorias}">
+            <input type="search" name="busca" th:value="${busca}" placeholder="Buscar por nome ou descrição"
+                   aria-label="Buscar categorias">
+            <button type="submit" class="btn">Buscar</button>
+            <a class="btn btn--texto" th:href="@{/app/categorias}" th:if="${busca != null and !busca.isBlank()}">Limpar</a>
+        </form>
+
+        <div class="vazio" th:if="${#lists.isEmpty(categorias)}">
+            <p th:text="${busca != null and !busca.isBlank()} ? 'Nenhuma categoria encontrada para essa busca.' : 'Nenhuma categoria cadastrada ainda.'">Vazio</p>
+            <a class="btn btn--primario" th:href="@{/app/categorias/nova}">Cadastrar categoria</a>
+        </div>
+
+        <div class="tabela-rolagem" th:unless="${#lists.isEmpty(categorias)}">
+            <table class="tabela">
+                <thead>
+                <tr>
+                    <th>Nº</th>
+                    <th>Nome</th>
+                    <th>Descrição</th>
+                    <th class="acoes-col">Ações</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${categorias}">
+                    <td class="num" th:text="${c.id()}">1</td>
+                    <td th:text="${c.nome()}">Nome</td>
+                    <td th:text="${c.descricao()}">Descrição</td>
+                    <td class="acoes">
+                        <a class="btn btn--pequeno" th:href="@{/app/categorias/{id}/editar(id=${c.id()})}">Editar</a>
+                        <form method="post" th:action="@{/app/categorias/{id}/excluir(id=${c.id()})}"
+                              th:attr="data-confirm='Excluir a categoria ' + ${c.nome()} + '? Essa ação não pode ser desfeita.'">
+                            <button type="submit" class="btn btn--pequeno btn--perigo">Excluir</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: rodape}"></footer>
+</body>
+</html>

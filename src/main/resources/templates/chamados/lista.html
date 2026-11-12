@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chamados')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('chamados')}"></header>
+
+<main class="conteudo">
+    <div th:replace="~{fragments/layout :: mensagens}"></div>
+
+    <div class="cabecalho-pagina">
+        <div>
+            <h1>Chamados</h1>
+            <p class="subtitulo"><span th:text="${pagina.totalElements}">0</span> encontrados</p>
+        </div>
+        <a class="btn btn--primario" th:href="@{/app/chamados/novo}">Abrir chamado</a>
+    </div>
+
+    <section class="cartao">
+        <form class="filtros" method="get" th:action="@{/app/chamados}">
+            <div class="campo">
+                <label for="f-status">Status</label>
+                <select id="f-status" name="status">
+                    <option value="">Todos</option>
+                    <option th:each="s : ${statusLista}" th:value="${s}" th:text="${@fmt.rotulo(s)}"
+                            th:selected="${s.name() == fStatus}">Aberto</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="f-prioridade">Prioridade</label>
+                <select id="f-prioridade" name="prioridade">
+                    <option value="">Todas</option>
+                    <option th:each="p : ${prioridades}" th:value="${p}" th:text="${@fmt.rotulo(p)}"
+                            th:selected="${p.name() == fPrioridade}">Alta</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="f-cliente">Cliente</label>
+                <select id="f-cliente" name="clienteId">
+                    <option value="">Todos</option>
+                    <option th:each="c : ${clientes}" th:value="${c.id()}" th:text="${c.nome()}"
+                            th:selected="${c.id().toString() == fCliente}">Cliente</option>
+                </select>
+            </div>
+            <div class="filtros__acoes">
+                <button type="submit" class="btn">Filtrar</button>
+                <a class="btn btn--texto" th:href="@{/app/chamados}"
+                   th:if="${fStatus != '' or fPrioridade != '' or fCliente != ''}">Limpar</a>
+            </div>
+        </form>
+
+        <div class="vazio" th:if="${pagina.empty}">
+            <p th:text="${fStatus != '' or fPrioridade != '' or fCliente != ''} ? 'Nenhum chamado corresponde aos filtros.' : 'Nenhum chamado aberto ainda.'">Vazio</p>
+            <a class="btn btn--primario" th:href="@{/app/chamados/novo}">Abrir chamado</a>
+        </div>
+
+        <div class="tabela-rolagem" th:unless="${pagina.empty}">
+            <table class="tabela">
+                <thead>
+                <tr>
+                    <th>Nº</th>
+                    <th>Título</th>
+                    <th>Cliente</th>
+                    <th>Categoria</th>
+                    <th>Técnico</th>
+                    <th>Prioridade</th>
+                    <th>Status</th>
+                    <th>Abertura</th>
+                    <th class="acoes-col">Ações</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${pagina.content}" th:classappend="'prio-linha-' + ${@fmt.css(c.prioridade)}">
+                    <td class="num" th:text="${c.id}">1</td>
+                    <td><a th:href="@{/app/chamados/{id}(id=${c.id})}" th:text="${c.titulo}">Título</a></td>
+                    <td th:text="${@fmt.nome(clienteNomes, c.clienteId)}">Cliente</td>
+                    <td th:text="${@fmt.nome(categoriaNomes, c.categoriaId)}">Categoria</td>
+                    <td th:text="${@fmt.nome(tecnicoNomes, c.tecnicoId)}">Técnico</td>
+                    <td><span class="selo" th:classappend="'prio-' + ${@fmt.css(c.prioridade)}"
+                              th:text="${@fmt.rotulo(c.prioridade)}">Alta</span></td>
+                    <td><span class="selo" th:classappend="'status-' + ${@fmt.css(c.status)}"
+                              th:text="${@fmt.rotulo(c.status)}">Aberto</span></td>
+                    <td th:text="${@fmt.dataHora(c.dataAbertura)}">01/01/2026 10:00</td>
+                    <td class="acoes">
+                        <a class="btn btn--pequeno" th:href="@{/app/chamados/{id}(id=${c.id})}">Ver</a>
+                        <a class="btn btn--pequeno" th:if="${c.status.name() != 'FECHADO'}"
+                           th:href="@{/app/chamados/{id}/editar(id=${c.id})}">Editar</a>
+                        <form method="post" th:action="@{/app/chamados/{id}/excluir(id=${c.id})}"
+                              th:attr="data-confirm='Excluir o chamado #' + ${c.id} + '? Comentários e histórico também serão apagados.'">
+                            <button type="submit" class="btn btn--pequeno btn--perigo">Excluir</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="paginacao" aria-label="Paginação" th:if="${pagina.totalPages > 1}">
+            <a class="btn btn--pequeno" th:if="${pagina.hasPrevious()}"
+               th:href="@{/app/chamados(page=${pagina.number - 1}, status=${fStatus}, prioridade=${fPrioridade}, clienteId=${fCliente})}">Anterior</a>
+            <span class="paginacao__info">
+                Página <strong th:text="${pagina.number + 1}">1</strong> de <span th:text="${pagina.totalPages}">1</span>
+            </span>
+            <a class="btn btn--pequeno" th:if="${pagina.hasNext()}"
+               th:href="@{/app/chamados(page=${pagina.number + 1}, status=${fStatus}, prioridade=${fPrioridade}, clienteId=${fCliente})}">Próxima</a>
+        </nav>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: rodape}"></footer>
+</body>
+</html>

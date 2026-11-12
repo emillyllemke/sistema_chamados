@@ -17,6 +17,9 @@ import org.springframework.data.domain.Pageable;
 import br.com.sistemas.chamados.entity.Prioridade;
 import br.com.sistemas.chamados.entity.HistoricoStatus;
 import br.com.sistemas.chamados.repository.HistoricoStatusRepository;
+import br.com.sistemas.chamados.dto.HistoricoStatusResponse;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.Comparator;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -52,15 +55,21 @@ public class ChamadoService {
         chamado.setDescricao(request.getDescricao());
         chamado.setPrioridade(request.getPrioridade());
 
-        if (request.getClienteId() != null) {
-            chamado.setCliente(clienteRepository.findById(request.getClienteId())
-                    .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente não encontrado")));
+        if (request.getClienteId() == null) {
+            throw new IllegalArgumentException("Cliente é obrigatório");
         }
 
-        if (request.getCategoriaId() != null) {
-            chamado.setCategoria(categoriaRepository.findById(request.getCategoriaId())
-                    .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada")));
+        if (request.getCategoriaId() == null) {
+            throw new IllegalArgumentException("Categoria é obrigatória");
         }
+
+        chamado.setCliente(clienteRepository.findById(request.getClienteId())
+                .orElseThrow(() ->
+                        new RecursoNaoEncontradoException("Cliente não encontrado")));
+
+        chamado.setCategoria(categoriaRepository.findById(request.getCategoriaId())
+                .orElseThrow(() ->
+                        new RecursoNaoEncontradoException("Categoria não encontrada")));
 
         if (request.getTecnicoId() != null) {
             chamado.setTecnico(tecnicoRepository.findById(request.getTecnicoId())
@@ -73,22 +82,23 @@ public class ChamadoService {
 
     public Chamado atribuirTecnico(Long id, Long tecnicoId) {
         Chamado chamado = chamadoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Chamado não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Chamado não encontrado"));
 
         if (chamado.getStatus() == StatusChamado.FECHADO) {
             throw new ChamadoFechadoException("Impedido: O chamado já está fechado.");
         }
 
         Tecnico tecnico = tecnicoRepository.findById(tecnicoId)
-                .orElseThrow(() -> new RuntimeException("Técnico não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Técnico não encontrado"));
 
         chamado.setTecnico(tecnico);
         return chamadoRepository.save(chamado);
     }
 
+    @Transactional
     public Chamado atualizarStatus(Long id, StatusChamado novoStatus) {
         Chamado chamado = chamadoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Chamado não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Chamado não encontrado"));
 
         if (chamado.getStatus() == StatusChamado.FECHADO) {
             throw new ChamadoFechadoException("Impedido: Não é possível alterar um chamado fechado.");
@@ -129,7 +139,11 @@ public class ChamadoService {
     public ComentarioResponse adicionarComentario(Long chamadoId, ComentarioRequest request) {
         Chamado chamado = chamadoRepository.findById(chamadoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Chamado não encontrado"));
-
+        if (chamado.getStatus() == StatusChamado.FECHADO) {
+            throw new ChamadoFechadoException(
+                    "Não é possível adicionar comentários a um chamado fechado."
+            );
+        }
         Comentario comentario = new Comentario();
         comentario.setTexto(request.getTexto());
         comentario.setAutor(request.getAutor());
@@ -137,5 +151,63 @@ public class ChamadoService {
 
         Comentario salvo = comentarioRepository.save(comentario);
         return new ComentarioResponse(salvo);
+    }
+
+    @Transactional(readOnly = true)
+    public ChamadoResponse buscarPorId(Long id) {
+        return new ChamadoResponse(buscarEntity(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistoricoStatusResponse> listarHistorico(Long id) {
+        return buscarEntity(id).getHistorico().stream()
+                .sorted(Comparator.comparing(HistoricoStatus::getDataMudanca,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(HistoricoStatusResponse::new)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public ChamadoResponse atualizar(Long id, ChamadoRequest request) {
+        Chamado chamado = buscarEntity(id);
+
+        if (chamado.getStatus() == StatusChamado.FECHADO) {
+            throw new ChamadoFechadoException("Impedido: Não é possível editar um chamado fechado.");
+        }
+
+        chamado.setTitulo(request.getTitulo());
+        chamado.setDescricao(request.getDescricao());
+        chamado.setPrioridade(request.getPrioridade());
+
+        if (request.getClienteId() == null) {
+            throw new IllegalArgumentException("Cliente é obrigatório");
+        }
+
+        if (request.getCategoriaId() == null) {
+            throw new IllegalArgumentException("Categoria é obrigatória");
+        }
+
+        chamado.setCliente(clienteRepository.findById(request.getClienteId())
+                .orElseThrow(() ->
+                        new RecursoNaoEncontradoException("Cliente não encontrado")));
+
+        chamado.setCategoria(categoriaRepository.findById(request.getCategoriaId())
+                .orElseThrow(() ->
+                        new RecursoNaoEncontradoException("Categoria não encontrada")));
+        chamado.setTecnico(request.getTecnicoId() == null ? null
+                : tecnicoRepository.findById(request.getTecnicoId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Técnico não encontrado")));
+
+        return new ChamadoResponse(chamadoRepository.save(chamado));
+    }
+
+    @Transactional
+    public void excluir(Long id) {
+        chamadoRepository.delete(buscarEntity(id));
+    }
+
+    private Chamado buscarEntity(Long id) {
+        return chamadoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Chamado " + id + " não encontrado"));
     }
 }

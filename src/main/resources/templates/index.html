@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Início')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('inicio')}"></header>
+
+<main class="conteudo">
+    <div class="cabecalho-pagina">
+        <div>
+            <h1>Fila de atendimento</h1>
+            <p class="subtitulo">
+                <span th:text="${totalChamados}">0</span> chamados registrados
+            </p>
+        </div>
+        <a class="btn btn--primario" th:href="@{/app/chamados/novo}">Abrir chamado</a>
+    </div>
+
+    <section class="resumo" aria-label="Chamados por status">
+        <a class="resumo__item" th:each="s : ${porStatus}"
+           th:classappend="'status-' + ${@fmt.css(s.key)}"
+           th:href="@{/app/chamados(status=${s.key.name()})}">
+            <span class="resumo__numero" th:text="${s.value}">0</span>
+            <span class="resumo__rotulo" th:text="${@fmt.rotulo(s.key)}">Aberto</span>
+        </a>
+    </section>
+
+    <div class="duas-colunas">
+        <section class="cartao">
+            <h2>Últimos chamados abertos</h2>
+
+            <div class="vazio" th:if="${#lists.isEmpty(recentes)}">
+                <p>Nenhum chamado aberto ainda.</p>
+                <a class="btn btn--primario" th:href="@{/app/chamados/novo}">Abrir o primeiro chamado</a>
+            </div>
+
+            <div class="tabela-rolagem" th:unless="${#lists.isEmpty(recentes)}">
+                <table class="tabela">
+                    <thead>
+                    <tr>
+                        <th>Nº</th>
+                        <th>Título</th>
+                        <th>Prioridade</th>
+                        <th>Status</th>
+                        <th>Abertura</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${recentes}" th:classappend="'prio-linha-' + ${@fmt.css(c.prioridade)}">
+                        <td class="num" th:text="${c.id}">1</td>
+                        <td><a th:href="@{/app/chamados/{id}(id=${c.id})}" th:text="${c.titulo}">Título</a></td>
+                        <td><span class="selo" th:classappend="'prio-' + ${@fmt.css(c.prioridade)}"
+                                  th:text="${@fmt.rotulo(c.prioridade)}">Alta</span></td>
+                        <td><span class="selo" th:classappend="'status-' + ${@fmt.css(c.status)}"
+                                  th:text="${@fmt.rotulo(c.status)}">Aberto</span></td>
+                        <td th:text="${@fmt.dataHora(c.dataAbertura)}">01/01/2026 10:00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="cartao">
+            <h2>Cadastros</h2>
+            <ul class="atalhos">
+                <li><a th:href="@{/app/clientes}"><strong th:text="${totalClientes}">0</strong> clientes</a></li>
+                <li><a th:href="@{/app/tecnicos}"><strong th:text="${totalTecnicos}">0</strong> técnicos</a></li>
+                <li><a th:href="@{/app/categorias}"><strong th:text="${totalCategorias}">0</strong> categorias</a></li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: rodape}"></footer>
+</body>
+</html>

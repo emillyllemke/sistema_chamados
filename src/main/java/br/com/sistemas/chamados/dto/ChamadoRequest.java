@@ -1,14 +1,16 @@
 package br.com.sistemas.chamados.dto;
 
 import br.com.sistemas.chamados.entity.Prioridade;
+import jakarta.validation.constraints.NotNull;
 
 public class ChamadoRequest {
 
     private String titulo;
     private String descricao;
     private Prioridade prioridade;
-
+    @NotNull(message = "Selecione o cliente")
     private Long clienteId;
+    @NotNull(message = "Selecione a categoria")
     private Long categoriaId;
     private Long tecnicoId;
 

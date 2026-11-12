@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import jakarta.validation.Valid;
 import br.com.sistemas.chamados.entity.Prioridade;
 
 import java.util.List;
@@ -31,7 +32,7 @@ public class ChamadoController {
     }
 
     @PostMapping
-    public ResponseEntity<ChamadoResponse> criar(@RequestBody ChamadoRequest chamadoRequest) {
+    public ResponseEntity<ChamadoResponse> criar(@Valid @RequestBody ChamadoRequest chamadoRequest) {
         ChamadoResponse response = service.salvar(chamadoRequest);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
@@ -69,5 +70,17 @@ public class ChamadoController {
 
         Chamado chamado = service.atualizarStatus(id, novoStatus);
         return ResponseEntity.ok(chamado);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ChamadoResponse> buscarPorId(@PathVariable Long id) {
+        ChamadoResponse response = service.buscarPorId(id);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+        service.excluir(id);
+        return ResponseEntity.noContent().build();
     }
 }

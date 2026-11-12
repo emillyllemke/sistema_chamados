@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${form.id == null} ? 'Abrir chamado' : 'Editar chamado')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('chamados')}"></header>
+
+<main class="conteudo conteudo--estreito">
+    <div class="cabecalho-pagina">
+        <h1 th:text="${form.id == null} ? 'Abrir chamado' : 'Editar chamado #' + ${form.id}">Abrir chamado</h1>
+    </div>
+
+    <div class="alerta alerta--aviso" th:if="${#lists.isEmpty(clientes) or #lists.isEmpty(categorias)}">
+        <span>
+            Para abrir um chamado é preciso ter ao menos um cliente e uma categoria.
+            <a th:href="@{/app/clientes/novo}">Cadastrar cliente</a> ·
+            <a th:href="@{/app/categorias/nova}">Cadastrar categoria</a>
+        </span>
+    </div>
+
+    <form class="cartao formulario" method="post" th:action="@{/app/chamados/salvar}"
+          th:object="${form}" data-validar novalidate>
+
+        <div class="alerta alerta--erro" role="alert" th:if="${#fields.hasGlobalErrors()}">
+            <span th:each="e : ${#fields.globalErrors()}" th:text="${e}"></span>
+        </div>
+
+        <input type="hidden" th:field="*{id}">
+
+        <div class="campo">
+            <label for="titulo">Título</label>
+            <input type="text" th:field="*{titulo}" required maxlength="150"
+                   placeholder="Resumo do problema"
+                   th:classappend="${#fields.hasErrors('titulo')} ? 'invalido'">
+            <small class="erro-campo erro-servidor" th:if="${#fields.hasErrors('titulo')}" th:errors="*{titulo}"></small>
+        </div>
+
+        <div class="campo">
+            <label for="descricao">Descrição</label>
+            <textarea th:field="*{descricao}" rows="5" required maxlength="255"
+                      placeholder="O que aconteceu, quando começou e o que já foi tentado"
+                      th:classappend="${#fields.hasErrors('descricao')} ? 'invalido'"></textarea>
+            <small class="contador" data-contador-de="descricao"></small>
+            <small class="erro-campo erro-servidor" th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}"></small>
+        </div>
+
+        <div class="grade-2">
+            <div class="campo">
+                <label for="prioridade">Prioridade</label>
+                <select th:field="*{prioridade}" required th:classappend="${#fields.hasErrors('prioridade')} ? 'invalido'">
+                    <option value="">Selecione</option>
+                    <option th:each="p : ${prioridades}" th:value="${p}" th:text="${@fmt.rotulo(p)}">Alta</option>
+                </select>
+                <small class="erro-campo erro-servidor" th:if="${#fields.hasErrors('prioridade')}" th:errors="*{prioridade}"></small>
+            </div>
+
+            <div class="campo">
+                <label for="categoriaId">Categoria</label>
+                <select th:field="*{categoriaId}" required th:classappend="${#fields.hasErrors('categoriaId')} ? 'invalido'">
+                    <option value="">Selecione</option>
+                    <option th:each="c : ${categorias}" th:value="${c.id()}" th:text="${c.nome()}">Categoria</option>
+                </select>
+                <small class="erro-campo erro-servidor" th:if="${#fields.hasErrors('categoriaId')}" th:errors="*{categoriaId}"></small>
+            </div>
+
+            <div class="campo">
+                <label for="clienteId">Cliente</label>
+                <select th:field="*{clienteId}" required th:classappend="${#fields.hasErrors('clienteId')} ? 'invalido'">
+                    <option value="">Selecione</option>
+                    <option th:each="c : ${clientes}" th:value="${c.id()}" th:text="${c.nome()}">Cliente</option>
+                </select>
+                <small class="erro-campo erro-servidor" th:if="${#fields.hasErrors('clienteId')}" th:errors="*{clienteId}"></small>
+            </div>
+
+            <div class="campo">
+                <label for="tecnicoId">Técnico responsável <span class="opcional">(opcional)</span></label>
+                <select th:field="*{tecnicoId}">
+                    <option value="">Sem técnico</option>
+                    <option th:each="t : ${tecnicos}" th:value="${t.id()}" th:text="${t.nome()}">Técnico</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="formulario__acoes">
+            <a class="btn" th:href="${form.id == null} ? @{/app/chamados} : @{/app/chamados/{id}(id=${form.id})}">Cancelar</a>
+            <button type="submit" class="btn btn--primario"
+                    th:text="${form.id == null} ? 'Abrir chamado' : 'Salvar alterações'">Salvar</button>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: rodape}"></footer>
+</body>
+</html>
